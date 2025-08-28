@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Todo with Pomodoro Timer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+
+  
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="todo-container">
+  <h1>Todo List with Pomodoro Timer</h1>
+
+  <div class="pomodoro-timer">
+    <h2>Pomodoro Timer</h2>
+    <div id="timer" class="timer-display">25:00</div>
+    <div class="timer-controls">
+      <button id="start-btn">Start</button>
+      <button id="pause-btn" disabled>Pause</button>
+      <button id="reset-btn" disabled>Reset</button>
+    </div>
+  </div>
+
+  <form id="todo-form" autocomplete="off">
+    <input type="text" id="todo-input" placeholder="Add a new task..." />
+    <button type="submit" class="add-btn" disabled>Add</button>
+  </form>
+  <ul id="todo-list" class="todo-list"></ul>
+</div>
+
+<script>
+  // Todo app data and functions
+  const todoForm = document.getElementById('todo-form');
+  const todoInput = document.getElementById('todo-input');
+  const todoList = document.getElementById('todo-list');
+  const submitBtn = document.querySelector('.add-btn');
+
+  let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+  function saveTodos() {
+    localStorage.setItem('todos', JSON.stringify(todos));
+  }
+
+  function renderTodos() {
+    todoList.innerHTML = '';
+    todos.forEach((todo, index) => {
+      const li = document.createElement('li');
+      li.classList.toggle('completed', todo.completed);
+
+      if (todo.editing) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = todo.text;
+        input.classList.add('edit-input');
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            updateTodo(index, input.value);
+          } else if (e.key === 'Escape') {
+            cancelEdit(index);
+          }
+        });
+        input.addEventListener('blur', () => cancelEdit(index));
+        li.appendChild(input);
+        input.focus();
+      } else {
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = todo.completed;
+        checkbox.disabled = isPomodoroRunning; // disable during pomodoro
+        checkbox.addEventListener('change', () => toggleComplete(index));
+        li.appendChild(checkbox);
+
+        const label = document.createElement('label');
+        label.textContent = todo.text;
+        label.style.pointerEvents = isPomodoroRunning ? 'none' : 'auto'; // disable edit during pomodoro
+        label.addEventListener('dblclick', () => !isPomodoroRunning && enableEdit(index));
+        li.appendChild(label);
+
+        const actions = document.createElement('div');
+        actions.classList.add('todo-actions');
+
+        const editBtn = document.createElement('button');
+        editBtn.textContent = '✏️';
+        editBtn.className = 'edit-btn';
+        editBtn.title = "Edit";
+        editBtn.disabled = isPomodoroRunning;
+        editBtn.addEventListener('click', () => enableEdit(index));
+        actions.appendChild(editBtn);
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.textContent = '🗑️';
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.title = "Delete";
+        deleteBtn.disabled = isPomodoroRunning;
+        deleteBtn.addEventListener('click', () => deleteTodo(index));
+        actions.appendChild(deleteBtn);
+
+        li.appendChild(actions);
+      }
+
+      todoList.appendChild(li);
+    });
+  }
+
+  function addTodo(text) {
+    todos.push({ text, completed: false, editing: false });
+    saveTodos();
+    renderTodos();
+  }
+
+  function toggleComplete(index) {
+    todos[index].completed = !todos[index].completed;
+    saveTodos();
+    renderTodos();
+  }
+
+  function deleteTodo(index) {
+    todos.splice(index, 1);
+    saveTodos();
+    renderTodos();
+  }
+
+  function enableEdit(index) {
+    todos[index].editing = true;
+    renderTodos();
+  }
+
+  function cancelEdit(index) {
+    todos[index].editing = false;
+    renderTodos();
+  }
+
+  function updateTodo(index, newText) {
+    if (newText.trim() === '') {
+      deleteTodo(index);
+    } else {
+      todos[index].text = newText.trim();
+      todos[index].editing = false;
+      saveTodos();
+      renderTodos();
+    }
+  }
+
+  todoForm.addEventListener('submit', e => {
+    e.preventDefault();
+    if (todoInput.value.trim() === '') return;
+    addTodo(todoInput.value.trim());
+    todoInput.value = '';
+    submitBtn.disabled = true;
+  });
+
+  todoInput.addEventListener('input', () => {
+    submitBtn.disabled = todoInput.value.trim() === '';
+  });
+
+  // Pomodoro timer variables and functions
+  const timerDisplay = document.getElementById('timer');
+  const startBtn = document.getElementById('start-btn');
+  const pauseBtn = document.getElementById('pause-btn');
+  const resetBtn = document.getElementById('reset-btn');
+
+  const WORK_TIME = 25 * 60; // 25 minutes in seconds
+  const SHORT_BREAK = 5 * 60; // 5 minutes in seconds
+  const LONG_BREAK = 15 * 60; // 15 minutes in seconds
+  const POMODOROS_BEFORE_LONG_BREAK = 4;
+
+  let timer = WORK_TIME;
+  let timerInterval = null;
+  let isPomodoroRunning = false;
+  let pomodoroCount = 0;
+  let onBreak = false;
+
+  function updateTimerDisplay(seconds) {
+    const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const secs = (seconds % 60).toString().padStart(2, '0');
+    timerDisplay.textContent = `${mins}:${secs}`;
+  }
+
+  function tick() {
+    if (timer > 0) {
+      timer--;
+      updateTimerDisplay(timer);
+    } else {
+      clearInterval(timerInterval);
+      isPomodoroRunning = false;
+      updateUIState();
+      if (onBreak) {
+        alert('Break over! Time to get back to work.');
+        onBreak = false;
+        startWorkSession();
+      } else {
+        pomodoroCount++;
+        if (pomodoroCount % POMODOROS_BEFORE_LONG_BREAK === 0) {
+          startLongBreak();
+        } else {
+          startShortBreak();
+        }
+        alert('Pomodoro session done! Time for a break.');
+      }
+    }
+  }
+
+  function startWorkSession() {
+    timer = WORK_TIME;
+    onBreak = false;
+    isPomodoroRunning = true;
+    updateUIState();
+    timerInterval = setInterval(tick, 1000);
+  }
+
+  function startShortBreak() {
+    timer = SHORT_BREAK;
+    onBreak = true;
+    isPomodoroRunning = true;
+    updateUIState();
+    timerInterval = setInterval(tick, 1000);
+  }
+
+  function startLongBreak() {
+    timer = LONG_BREAK;
+    onBreak = true;
+    isPomodoroRunning = true;
+    updateUIState();
+    timerInterval = setInterval(tick, 1000);
+  }
+
+  function startTimer() {
+    if (!isPomodoroRunning) {
+      isPomodoroRunning = true;
+      updateUIState();
+      timerInterval = setInterval(tick, 1000);
+    }
+  }
+
+  function pauseTimer() {
+    if (isPomodoroRunning) {
+      clearInterval(timerInterval);
+      isPomodoroRunning = false;
+      updateUIState();
+    }
+  }
+
+  function resetTimer() {
+    clearInterval(timerInterval);
+    isPomodoroRunning = false;
+    onBreak = false;
+    timer = WORK_TIME;
+    updateTimerDisplay(timer);
+    updateUIState();
+  }
+
+  function updateUIState() {
+    updateTimerDisplay(timer);
+    startBtn.disabled = isPomodoroRunning;
+    pauseBtn.disabled = !isPomodoroRunning;
+    resetBtn.disabled = false;
+
+    // Disable editing todos during pomodoro session or break
+    const allEditButtons = document.querySelectorAll('.edit-btn, .delete-btn');
+    allEditButtons.forEach(btn => btn.disabled = isPomodoroRunning);
+    todoInput.disabled = isPomodoroRunning;
+    submitBtn.disabled = isPomodoroRunning || todoInput.value.trim() === '';
+
+    // Additionally disable checkboxes if timer running
+    const checkboxes = document.querySelectorAll('ul.todo-list input[type="checkbox"]');
+    checkboxes.forEach(cb => cb.disabled = isPomodoroRunning);
+  }
+
+  // Initial UI setup
+  updateTimerDisplay(timer);
+  updateUIState();
+  renderTodos();
+
+  startBtn.addEventListener('click', () => {
+    if (onBreak) return; // prevent starting work timer during break, use alerts to manage flow
+    startTimer();
+  });
+  pauseBtn.addEventListener('click', () => {
+    pauseTimer();
+  });
+  resetBtn.addEventListener('click', () => {
+    resetTimer();
+  });
+</script>
+
+</body>
+</html>

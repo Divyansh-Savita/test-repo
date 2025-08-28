@@ -1,0 +1,204 @@
+body {
+    background: #f0f2f5;
+    font-family: 'Poppins', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 3rem 1rem;
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  .todo-container {
+    background: white;
+    width: 100%;
+    max-width: 480px;
+    border-radius: 16px;
+    box-shadow: 0 16px 32px rgba(0,0,0,0.1);
+    padding: 2rem 2.5rem 3rem;
+  }
+
+  h1, h2 {
+    font-weight: 600;
+    color: #222;
+    user-select: none;
+    margin-top: 0;
+  }
+
+  h1 {
+    font-size: 2.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* Pomodoro Timer styles */
+  .pomodoro-timer {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .timer-display {
+    font-size: 3rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #5c6bc0;
+    margin-bottom: 0.5rem;
+    user-select: none;
+  }
+
+  .timer-controls {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .timer-controls button {
+    background: #5c6bc0;
+    border: none;
+    border-radius: 12px;
+    padding: 0.5rem 1.2rem;
+    font-size: 1.1rem;
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(92, 107, 192, 0.35);
+    transition: background 0.3s ease;
+  }
+
+  .timer-controls button:hover {
+    background: #3f4cb1;
+  }
+
+  .timer-controls button:disabled {
+    background: #b0b3d6;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Todo app styles from previous */
+  form {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  input[type="text"] {
+    flex-grow: 1;
+    padding: 0.75rem 1rem;
+    border: 2px solid #ddd;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    transition: border-color 0.25s ease;
+  }
+
+  input[type="text"]:focus {
+    border-color: #5c6bc0;
+    outline: none;
+  }
+
+  button.add-btn {
+    background: #5c6bc0;
+    border: none;
+    color: white;
+    font-weight: 600;
+    font-size: 1.15rem;
+    padding: 0 1.5rem;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(92, 107, 192, 0.35);
+    transition: background 0.3s;
+  }
+
+  button.add-btn:disabled {
+    background: #b0b3d6;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  button.add-btn:hover:not(:disabled) {
+    background: #3f4cb1;
+  }
+
+  ul.todo-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  ul.todo-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.9rem 1rem;
+    border-radius: 12px;
+    border: 1px solid #eee;
+    margin-bottom: 0.9rem;
+    background: #fafafa;
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.02);
+    user-select: none;
+    transition: background 0.3s ease;
+  }
+
+  ul.todo-list li.completed {
+    background: #dcedc8;
+    border-color: #aed581;
+    text-decoration: line-through;
+    color: #689f38;
+  }
+
+  ul.todo-list li:hover {
+    background: #ebf0ff;
+  }
+
+  ul.todo-list li label {
+    flex-grow: 1;
+    cursor: pointer;
+    font-weight: 500;
+    padding-left: 0.5rem;
+  }
+
+  ul.todo-list li input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+  }
+
+  .todo-actions {
+    display: flex;
+    gap: 1rem;
+  }
+
+  button.edit-btn, button.delete-btn {
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: color 0.3s ease;
+  }
+
+  button.edit-btn {
+    color: #5c6bc0;
+  }
+
+  button.edit-btn:hover {
+    color: #3f4cb1;
+  }
+
+  button.delete-btn {
+    color: #e53935;
+  }
+
+  button.delete-btn:hover {
+    color: #ab000d;
+  }
+  .edit-input {
+    flex-grow: 1;
+    font-size: 1rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 8px;
+    border: 1px solid #5c6bc0;
+  }
