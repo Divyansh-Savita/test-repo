@@ -120,7 +120,7 @@ body {
   }
 
   button.add-btn:hover:not(:disabled) {
-    background: #3f4cb1;
+    background: #0ec023;
   }
 
   ul.todo-list {
